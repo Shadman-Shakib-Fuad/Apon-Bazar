@@ -58,6 +58,14 @@ export default async function ProductPage({
           </Link>
 
           <p className="mt-5 text-4xl font-extrabold text-gray-900">
+            {product.variants.length > 0 && (
+              <span className="mr-1 text-base font-medium text-gray-500">From</span>
+            )}
+            {product.originalPrice > product.price && (
+              <span className="mr-2 text-2xl font-semibold text-gray-400 line-through">
+                {formatPrice(product.originalPrice)}
+              </span>
+            )}
             {formatPrice(product.price)}
             <span className="ml-2 text-base font-normal text-gray-500">{product.unit}</span>
           </p>
@@ -89,7 +97,7 @@ export default async function ProductPage({
 
           <div className="mt-6">
             <div className="flex flex-wrap items-center gap-3">
-              <AddToCartButton product={product} />
+              <ProductBuyBox product={product} />
               <WishlistButton productId={product.id} />
             </div>
           </div>

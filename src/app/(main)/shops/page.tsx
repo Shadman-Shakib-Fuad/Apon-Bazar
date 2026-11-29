@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Star, MapPin, Truck } from "lucide-react";
 import { getShops } from "@/lib/data";
 import { formatPrice } from "@/lib/utils";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 
 export const dynamic = "force-dynamic";
 
@@ -32,11 +33,7 @@ export default async function ShopsPage() {
             </div>
             <h2 className="mt-3 text-lg font-bold text-gray-900">
               {s.name}{" "}
-              {s.verified && (
-                <span className="text-base text-blue-500" title="Verified shop">
-                  ✔
-                </span>
-              )}
+              {s.verified && <VerifiedBadge size={18} className="align-middle" />}
             </h2>
             <p className="mt-1 flex items-center gap-1 text-sm text-gray-500">
               <MapPin size={14} /> {s.area}

@@ -9,6 +9,7 @@ const OrderItemSchema = new Schema(
     price: { type: Number, required: true },
     costPrice: { type: Number, default: 0 }, // seller er profit hishab er jonno
     qty: { type: Number, required: true, min: 1 },
+    variant: { type: String },
   },
   { _id: false }
 );

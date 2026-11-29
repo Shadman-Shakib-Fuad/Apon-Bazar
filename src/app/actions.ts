@@ -8,19 +8,26 @@ import { getCurrentUser } from "@/lib/session";
 import Shop, { ShopDoc } from "@/models/Shop";
 import Product, { ProductDoc } from "@/models/Product";
 import Order from "@/models/Order";
-import Review from "@/models/Review";
 import Report from "@/models/Report";
 import { notify } from "@/lib/notify";
 import { orderCode } from "@/lib/queries";
 import { LOW_STOCK } from "@/lib/utils";
 import { calcDelivery, hoursLabel, isShopOpen } from "@/lib/shopRules";
+import { applySale, saleActive, unitPriceWithTiers } from "@/lib/pricing";
+import { reserveStock } from "@/lib/stock";
 
 type Result = { ok: true } | { ok: false; error: string };
 
 const orderSchema = z.object({
   shopId: z.string().min(1),
   items: z
-    .array(z.object({ productId: z.string(), qty: z.number().int().min(1).max(50) }))
+    .array(
+      z.object({
+        productId: z.string(),
+        variant: z.string().max(60).optional(),
+        qty: z.number().int().min(1).max(99),
+      })
+    )
     .min(1),
   deliveryType: z.enum(["home", "pickup"]),
   paymentMethod: z.enum(["stripe", "cod"]),
@@ -58,11 +65,9 @@ export async function placeOrder(
   if (shop.status === "restricted") {
     return { ok: false, error: "This shop is restricted and cannot accept orders." };
   }
-
   if (shop.approvalStatus === "pending" || shop.approvalStatus === "rejected") {
     return { ok: false, error: "This shop is not available yet." };
   }
-
   if (!isShopOpen(shop)) {
     return { ok: false, error: `This shop is closed right now. ${hoursLabel(shop)}.` };
   }
@@ -73,25 +78,60 @@ export async function placeOrder(
   }).lean<ProductDoc[]>();
   const pmap = new Map(products.map((p) => [p._id.toString(), p]));
 
-  const lines = [];
+  // Dam ar stock server theke nichhi, browser er upor bhorosha nai
+  const lines: {
+    productId: mongoose.Types.ObjectId;
+    variant?: string;
+    name: string;
+    emoji: string;
+    unit: string;
+    price: number;
+    costPrice: number;
+    qty: number;
+  }[] = [];
+
   for (const it of d.items) {
     const p = pmap.get(it.productId);
     if (!p) return { ok: false, error: "A product was not found." };
-    if (p.stock < it.qty) {
-      return { ok: false, error: `Not enough stock for ${p.name} (${p.stock} left).` };
+
+    const variants = p.variants ?? [];
+    let basePrice = p.price;
+    let cost = p.costPrice;
+    let available = p.stock;
+    let label = p.name;
+
+    if (variants.length > 0) {
+      const v = variants.find((x) => x.label === it.variant);
+      if (!v) return { ok: false, error: `Please choose an option for ${p.name}.` };
+      basePrice = v.price;
+      cost = v.costPrice ?? 0;
+      available = v.stock;
+      label = `${p.name} (${v.label})`;
     }
+
+    if (available < it.qty) {
+      return { ok: false, error: `Not enough stock for ${label} (${available} left).` };
+    }
+
+    // Age flash sale, tarpor bulk discount
+    const pct = saleActive(p.salePercent, p.saleEndsAt) ? (p.salePercent ?? 0) : 0;
+    const unit = pct > 0 ? applySale(basePrice, pct) : basePrice;
+    const finalPrice = unitPriceWithTiers(unit, p.bulkTiers ?? [], it.qty);
+
     lines.push({
       productId: p._id,
-      name: p.name,
+      variant: variants.length > 0 ? it.variant : undefined,
+      name: label,
       emoji: p.emoji,
       unit: p.unit,
-      price: p.price,
-      costPrice: p.costPrice,
+      price: finalPrice,
+      costPrice: cost,
       qty: it.qty,
     });
   }
 
   const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
+
   let deliveryCharge = 0;
   let deliveryDistanceKm: number | undefined;
   if (d.deliveryType === "home") {
@@ -123,16 +163,8 @@ export async function placeOrder(
     paymentMethod: d.paymentMethod === "stripe" ? "Stripe (Card)" : "Cash on Delivery",
   });
 
-  await Product.bulkWrite(
-    lines.map((l) => ({
-      updateOne: {
-        filter: { _id: l.productId },
-        update: { $inc: { stock: -l.qty, sold: l.qty } },
-      },
-    }))
-  );
+  await reserveStock(lines);
 
-  revalidatePath("/", "layout");
   // Seller ke notification: notun order ar low stock
   if (shop.ownerId) {
     const sellerId = shop.ownerId.toString();
@@ -157,45 +189,9 @@ export async function placeOrder(
     }
   }
 
+  revalidatePath("/", "layout");
   return { ok: true, id: order._id.toString() };
 }
-
-// const reviewSchema = z.object({
-//   shopId: z.string(),
-//   rating: z.number().int().min(1).max(5),
-//   comment: z.string().trim().max(500),
-// });
-
-// export async function submitReview(input: unknown): Promise<Result> {
-//   const user = await getCurrentUser();
-//   if (!user) return { ok: false, error: "Please log in to write a review." };
-
-//   const parsed = reviewSchema.safeParse(input);
-//   if (!parsed.success) return { ok: false, error: "Please choose a valid rating." };
-//   const d = parsed.data;
-//   if (!mongoose.isValidObjectId(d.shopId)) return { ok: false, error: "Shop not found." };
-
-//   await connectDB();
-//   const shop = await Shop.findById(d.shopId).lean<ShopDoc>();
-//   if (!shop) return { ok: false, error: "Shop not found." };
-//   if (shop.ownerId?.toString() === user.id) {
-//     return { ok: false, error: "You cannot review your own shop." };
-//   }
-
-//   await Review.create({
-//     shopId: shop._id,
-//     reviewerName: user.name ?? "Customer",
-//     rating: d.rating,
-//     comment: d.comment,
-//   });
-
-//   const count = shop.reviewCount;
-//   const rating = Math.round(((shop.rating * count + d.rating) / (count + 1)) * 10) / 10;
-//   await Shop.updateOne({ _id: shop._id }, { rating, reviewCount: count + 1 });
-
-//   revalidatePath("/", "layout");
-//   return { ok: true };
-// }
 
 const reportSchema = z.object({
   shopId: z.string(),

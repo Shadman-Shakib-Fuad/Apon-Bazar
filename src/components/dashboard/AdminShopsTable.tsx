@@ -5,12 +5,13 @@ import { Star, ShieldAlert, ShieldCheck } from "lucide-react";
 import { toggleShopStatus, setShopApproval } from "@/app/admin/actions";
 import { formatPrice, isUnderReview } from "@/lib/utils";
 import type { AdminShopView } from "@/types";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 
 function ApprovalBadge({ approval }: { approval: AdminShopView["approval"] }) {
   if (approval === "approved") {
     return (
-      <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-600">
-        ✔ Verified
+      <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-600">
+        <VerifiedBadge size={14} /> Verified
       </span>
     );
   }

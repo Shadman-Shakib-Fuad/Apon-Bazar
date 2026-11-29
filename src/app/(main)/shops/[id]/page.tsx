@@ -7,6 +7,7 @@ import { getShop, getProducts } from "@/lib/data";
 import { getShopReviews } from "@/lib/engage";
 import { formatPrice } from "@/lib/utils";
 import { getCurrentUser } from "@/lib/session";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 
 export const dynamic = "force-dynamic";
 
@@ -35,8 +36,8 @@ export default async function ShopPage({
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-extrabold text-gray-900">{shop.name}</h1>
             {shop.verified && (
-              <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-600">
-                ✔ Verified shop
+              <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-600">
+                <VerifiedBadge size={16} /> Verified shop
               </span>
             )}
             <span

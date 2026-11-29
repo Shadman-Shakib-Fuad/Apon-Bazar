@@ -101,6 +101,19 @@ export async function updateProduct(
   const product = await Product.findOne({ _id: id, shopId: shop.id });
   if (!product) return { ok: false, error: "This product does not belong to your shop." };
 
+  // Variant thakle dam ar stock Offers & Variants page theke bodlate hobe
+  if (
+    (product.variants?.length ?? 0) > 0 &&
+    (parsed.data.price !== product.price ||
+      parsed.data.stock !== product.stock ||
+      parsed.data.costPrice !== product.costPrice)
+  ) {
+    return {
+      ok: false,
+      error: "This product has variants. Change prices and stock in Offers & Variants.",
+    };
+  }
+
   if (parsed.data.price !== product.price) {
     const oldPrice = product.price;
     product.yesterdayPrice = oldPrice;

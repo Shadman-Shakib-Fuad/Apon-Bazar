@@ -4,6 +4,7 @@ import HeroSlider from "@/components/shop/HeroSlider";
 import ProductCard from "@/components/shop/ProductCard";
 import FilterBar from "@/components/shop/FilterBar";
 import LiveSearchBox from "@/components/shop/LiveSearchBox";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { searchProducts, getShops } from "@/lib/data";
 
 // Ek page e koyta product dekhabe: 6 row x 4 product = 24
@@ -229,11 +230,7 @@ export default async function Home({
                 </div>
                 <h3 className="mt-3 font-semibold text-gray-900">
                   {s.name}{" "}
-                  {s.verified && (
-                    <span className="text-blue-500" title="Verified shop">
-                      ✔
-                    </span>
-                  )}
+                  {s.verified && <VerifiedBadge size={16} className="align-middle" />}
                 </h3>
                 <p className="mt-1 flex items-center gap-1 text-xs text-gray-500">
                   <MapPin size={12} /> {s.area}

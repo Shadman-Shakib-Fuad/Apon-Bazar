@@ -6,6 +6,7 @@ import { useCart } from "@/components/cart/CartProvider";
 import QtyInput from "@/components/cart/QtyInput";
 import ProductImage from "@/components/shop/ProductImage";
 import { formatPrice } from "@/lib/utils";
+import { lineTotal, unitPriceWithTiers } from "@/lib/pricing";
 
 export default function CartPage() {
   const { items, updateQty, removeItem } = useCart();
@@ -38,7 +39,7 @@ export default function CartPage() {
         {shopIds.map((shopId) => {
           const shopItems = items.filter((i) => i.shopId === shopId);
           const first = shopItems[0];
-          const subtotal = shopItems.reduce((sum, i) => sum + i.price * i.qty, 0);
+          const subtotal = shopItems.reduce((sum, i) => sum + lineTotal(i), 0);
           const delivery = first.deliveryCharge ?? 0;
 
           return (
@@ -49,36 +50,39 @@ export default function CartPage() {
 
               <div className="mt-4 divide-y divide-gray-100">
                 {shopItems.map((item) => (
-                  <div key={item.productId} className="flex items-center gap-3 py-3">
+                  <div key={item.lineId} className="flex items-center gap-3 py-3">
                     <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl bg-primary-light text-3xl">
                       <ProductImage url={item.imageUrl} emoji={item.emoji} alt={item.name} size={150} />
                     </div>
                     <div className="flex-1">
                       <p className="font-medium text-gray-900">{item.name}</p>
                       <p className="text-xs text-gray-500">
-                        {formatPrice(item.price)} {item.unit}
+                        {formatPrice(unitPriceWithTiers(item.price, item.tiers, item.qty))} {item.unit}
+                        {unitPriceWithTiers(item.price, item.tiers, item.qty) < item.price && (
+                          <span className="ml-1 font-semibold text-blue-600">Bulk discount applied</span>
+                        )}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
                       <button
-                        onClick={() => updateQty(item.productId, item.qty - 1)}
+                        onClick={() => updateQty(item.lineId, item.qty - 1)}
                         className="flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 hover:bg-gray-50"
                       >
                         <Minus size={14} />
                       </button>
-                      <QtyInput value={item.qty} onChange={(n) => updateQty(item.productId, n)} />
+                      <QtyInput value={item.qty} onChange={(n) => updateQty(item.lineId, n)} />
                       <button
-                        onClick={() => updateQty(item.productId, item.qty + 1)}
+                        onClick={() => updateQty(item.lineId, item.qty + 1)}
                         className="flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 hover:bg-gray-50"
                       >
                         <Plus size={14} />
                       </button>
                     </div>
                     <p className="w-20 text-right font-semibold">
-                      {formatPrice(item.price * item.qty)}
+                      {formatPrice(lineTotal(item))}
                     </p>
                     <button
-                      onClick={() => removeItem(item.productId)}
+                      onClick={() => removeItem(item.lineId)}
                       className="text-gray-400 hover:text-red-500"
                     >
                       <Trash2 size={18} />

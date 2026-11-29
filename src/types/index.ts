@@ -15,6 +15,11 @@ export type ShopView = {
 
 // Customer ke dekhano product (costPrice ekhane nai)
 export type ProductView = {
+  originalPrice: number;
+  salePercent: number;
+  saleEndsAt: string;
+  variants: VariantView[];
+  bulkTiers: TierView[];
   shopVerified: boolean;
   shopOpen: boolean;
   id: string;
@@ -78,6 +83,10 @@ export type ReviewView = {
 
 // Shudhu seller/admin dekhbe (costPrice shoho)
 export type SellerProductView = {
+  variants: SellerVariant[];
+  bulkTiers: TierView[];
+  salePercent: number;
+  saleEndsAt: string;
   id: string;
   name: string;
   emoji: string;
@@ -143,3 +152,18 @@ export type DeliveryQuote =
       hours: string;
     }
   | { ok: false; error: string; open: boolean; hours: string };
+  export type VariantView = {
+  label: string;
+  price: number; // flash sale hole sale er dam
+  originalPrice: number;
+  stock: number;
+};
+
+export type TierView = { minQty: number; percentOff: number };
+
+export type SellerVariant = {
+  label: string;
+  price: number;
+  costPrice: number;
+  stock: number;
+};

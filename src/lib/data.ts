@@ -5,6 +5,7 @@ import Product, { ProductDoc } from "@/models/Product";
 import PriceHistory from "@/models/PriceHistory";
 import type { ShopView, ProductView } from "@/types";
 import { hoursLabel, isShopOpen } from "@/lib/shopRules";
+import { applySale, saleActive } from "@/lib/pricing";
 
 function escapeRegex(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -32,6 +33,9 @@ function toShop(s: ShopDoc): ShopView {
 
 export function toProduct(p: ProductDoc, shops: Map<string, ShopDoc>): ProductView {
   const shop = shops.get(p.shopId.toString());
+  // Flash sale cholle shob dam e % chhar
+  const pct = saleActive(p.salePercent, p.saleEndsAt) ? (p.salePercent ?? 0) : 0;
+  const eff = (n: number) => (pct > 0 ? applySale(n, pct) : n);
   return {
     id: p._id.toString(),
     shopId: p.shopId.toString(),
@@ -45,7 +49,20 @@ export function toProduct(p: ProductDoc, shops: Map<string, ShopDoc>): ProductVi
     shopVerified: shop?.approvalStatus === "approved",
     name: p.name,
     category: p.category,
-    price: p.price,
+    price: eff(p.price),
+    originalPrice: p.price,
+    salePercent: pct,
+    saleEndsAt: pct > 0 && p.saleEndsAt ? new Date(p.saleEndsAt).toISOString() : "",
+    variants: (p.variants ?? []).map((v) => ({
+      label: v.label,
+      price: eff(v.price),
+      originalPrice: v.price,
+      stock: v.stock,
+    })),
+    bulkTiers: (p.bulkTiers ?? []).map((t) => ({
+      minQty: t.minQty,
+      percentOff: t.percentOff,
+    })),
     yesterdayPrice: p.yesterdayPrice,
     unit: p.unit,
     emoji: p.emoji,

@@ -9,6 +9,7 @@ import { notify } from "@/lib/notify";
 import { orderCode } from "@/lib/queries";
 import Order from "@/models/Order";
 import Product from "@/models/Product";
+import { restoreVariantStock } from "@/lib/stock";
 import Shop, { ShopDoc } from "@/models/Shop";
 
 export async function cancelOrder(
@@ -56,6 +57,14 @@ export async function cancelOrder(
         filter: { _id: i.productId },
         update: { $inc: { stock: i.qty, sold: -i.qty } },
       },
+    }))
+  );
+
+  await restoreVariantStock(
+    order.items.map((i) => ({
+      productId: i.productId,
+      variant: i.variant ?? undefined,
+      qty: i.qty,
     }))
   );
 

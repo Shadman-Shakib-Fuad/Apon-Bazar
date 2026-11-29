@@ -94,6 +94,18 @@ export async function getSellerProducts(
     name: p.name,
     emoji: p.emoji,
     imageUrl: p.imageUrl ?? "",
+    variants: (p.variants ?? []).map((v) => ({
+      label: v.label,
+      price: v.price,
+      costPrice: v.costPrice ?? 0,
+      stock: v.stock,
+    })),
+    bulkTiers: (p.bulkTiers ?? []).map((t) => ({
+      minQty: t.minQty,
+      percentOff: t.percentOff,
+    })),
+    salePercent: p.salePercent ?? 0,
+    saleEndsAt: p.saleEndsAt ? new Date(p.saleEndsAt).toISOString() : "",
     category: p.category,
     unit: p.unit,
     price: p.price,

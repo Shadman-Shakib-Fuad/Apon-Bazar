@@ -11,6 +11,7 @@ import { createCheckoutSession } from "@/app/payment-actions";
 import { getDeliveryQuote } from "@/app/delivery-actions";
 import type { LatLng } from "@/lib/geoUtils";
 import { formatPrice } from "@/lib/utils";
+import { lineTotal } from "@/lib/pricing";
 import type { DeliveryQuote } from "@/types";
 
 export default function CheckoutForm({ shopId }: { shopId: string }) {
@@ -61,7 +62,7 @@ export default function CheckoutForm({ shopId }: { shopId: string }) {
   const quoteError = quote && !quote.ok ? quote.error : "";
   const quotedCharge = quote && quote.ok ? quote.charge : null;
 
-  const subtotal = shopItems.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const subtotal = shopItems.reduce((sum, i) => sum + lineTotal(i), 0);
   const deliveryCharge = deliveryType === "home" ? quotedCharge ?? first.deliveryCharge : 0;
   const total = subtotal + deliveryCharge;
 
@@ -77,7 +78,7 @@ export default function CheckoutForm({ shopId }: { shopId: string }) {
     startTransition(async () => {
       const res = await placeOrder({
         shopId,
-        items: shopItems.map((i) => ({ productId: i.productId, qty: i.qty })),
+        items: shopItems.map((i) => ({ productId: i.productId, variant: i.variant, qty: i.qty })),
         deliveryType,
         paymentMethod,
         customerName: form.name,
@@ -188,9 +189,9 @@ export default function CheckoutForm({ shopId }: { shopId: string }) {
         <h2 className="text-lg font-bold text-gray-900">{first.shopName}</h2>
         <div className="mt-3 space-y-2 text-sm">
           {shopItems.map((i) => (
-            <div key={i.productId} className="flex justify-between text-gray-600">
+            <div key={i.lineId} className="flex justify-between text-gray-600">
               <span>{i.name} x {i.qty}</span>
-              <span>{formatPrice(i.price * i.qty)}</span>
+              <span>{formatPrice(lineTotal(i))}</span>
             </div>
           ))}
         </div>
