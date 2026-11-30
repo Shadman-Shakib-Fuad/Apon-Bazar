@@ -4,7 +4,7 @@ import { TrendingUp, TrendingDown, Store, Star } from "lucide-react";
 import { getProduct, getProducts, getPriceHistory } from "@/lib/data";
 import { formatPrice, priceDiff } from "@/lib/utils";
 import PriceHistoryChart from "@/components/shop/PriceHistoryChart";
-import AddToCartButton from "@/components/shop/AddToCartButton";
+import ProductBuyBox from "@/components/shop/ProductBuyBox";
 import ProductImage from "@/components/shop/ProductImage";
 import ReviewList from "@/components/shop/ReviewList";
 import { getProductReviews } from "@/lib/engage";

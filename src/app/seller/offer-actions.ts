@@ -36,7 +36,7 @@ const schema = z.object({
   saleEndsAt: z.string(),
 });
 
-async function savePriceToday(productId: unknown, price: number) {
+async function savePriceToday(productId: mongoose.Types.ObjectId, price: number) {
   const from = new Date();
   from.setHours(0, 0, 0, 0);
   const to = new Date(from);
