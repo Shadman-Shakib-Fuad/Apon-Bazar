@@ -15,6 +15,8 @@ import { LOW_STOCK } from "@/lib/utils";
 import { calcDelivery, hoursLabel, isShopOpen } from "@/lib/shopRules";
 import { applySale, saleActive, unitPriceWithTiers } from "@/lib/pricing";
 import { reserveStock } from "@/lib/stock";
+import Coupon from "@/models/Coupon";
+import { evaluateCoupon } from "@/lib/coupons";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -36,6 +38,7 @@ const orderSchema = z.object({
   customerName: z.string().trim().min(2).max(80),
   phone: z.string().trim().min(6).max(20),
   address: z.string().trim().max(250),
+  couponCode: z.string().trim().max(30).optional(),
 });
 
 export async function placeOrder(
@@ -142,6 +145,34 @@ export async function placeOrder(
     deliveryDistanceKm = quote.distanceKm;
   }
 
+  // Coupon: server e abar hishab hoy, ar limit er baire jabe na
+  let discount = 0;
+  let couponCode: string | undefined;
+  if (d.couponCode) {
+    const code = d.couponCode.toUpperCase();
+    const coupon = await Coupon.findOne({ shopId: shop._id, code }).lean();
+    if (!coupon) return { ok: false, error: "Invalid coupon code." };
+
+    const ev = evaluateCoupon(coupon, subtotal, user.id);
+    if (!ev.ok) return { ok: false, error: ev.error };
+
+    // Ekshathe onek manush use korleo limit paar hobe na
+    const consumed = await Coupon.findOneAndUpdate(
+      {
+        _id: coupon._id,
+        $or: [
+          { usageLimit: { $not: { $gt: 0 } } },
+          { $expr: { $lt: ["$usedCount", "$usageLimit"] } },
+        ],
+      } as never,
+      { $inc: { usedCount: 1 }, $push: { usedBy: user.id } }
+    );
+    if (!consumed) return { ok: false, error: "This coupon has been fully used." };
+
+    discount = ev.discount;
+    couponCode = code;
+  }
+
   const order = await Order.create({
     shopId: shop._id,
     userId: user.id,
@@ -152,7 +183,9 @@ export async function placeOrder(
     deliveryDistanceKm,
     deliveryLat: d.deliveryType === "home" ? d.lat : undefined,
     deliveryLng: d.deliveryType === "home" ? d.lng : undefined,
-    total: subtotal + deliveryCharge,
+    total: subtotal - discount + deliveryCharge,
+    discount,
+    couponCode,
     deliveryType: d.deliveryType,
     customerName: d.customerName,
     phone: d.phone,
@@ -171,7 +204,7 @@ export async function placeOrder(
 
     await notify(sellerId, {
       title: "New order 🛒",
-      message: `${d.customerName} placed order #${orderCode(order._id.toString())} (৳${subtotal + deliveryCharge})`,
+      message: `${d.customerName} placed order #${orderCode(order._id.toString())} (৳${subtotal - discount + deliveryCharge})`,
       link: "/seller/orders",
     });
 

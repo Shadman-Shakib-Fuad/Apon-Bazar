@@ -10,6 +10,7 @@ import Order from "@/models/Order";
 import Wishlist from "@/models/Wishlist";
 import { getSellerShop, orderCode } from "@/lib/queries";
 import { notify, notifyMany } from "@/lib/notify";
+import { triggerPriceAlerts } from "@/lib/priceAlerts";
 import { ORDER_STEPS } from "@/lib/orders";
 import { categories } from "@/data/mock";
 
@@ -140,6 +141,7 @@ export async function updateProduct(
   product.stock = parsed.data.stock;
   if (parsed.data.imageUrl !== undefined) product.imageUrl = parsed.data.imageUrl;
   await product.save();
+  await triggerPriceAlerts(product._id);
 
   revalidatePath("/", "layout");
   return { ok: true };

@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { connectDB } from "@/lib/mongodb";
 import { getSellerShop } from "@/lib/queries";
 import { notifyMany } from "@/lib/notify";
+import { triggerPriceAlerts } from "@/lib/priceAlerts";
 import { dhakaInputToIso } from "@/lib/pricing";
 import Product from "@/models/Product";
 import PriceHistory from "@/models/PriceHistory";
@@ -102,6 +103,7 @@ export async function updateProductOffers(productId: string, input: unknown): Pr
   }
 
   await product.save();
+  await triggerPriceAlerts(product._id);
 
   // Notun flash sale shuru hole wishlist e rakha manush der jananor jonno
   const saleStarted =

@@ -50,7 +50,20 @@ export async function createCheckoutSession(
   const origin = (await headers()).get("origin") ?? "http://localhost:3000";
 
   try {
+    // Coupon thakle Stripe e discount hishebe dei, jate sothik taka kate
+    const discountParams: { discounts?: { coupon: string }[] } = {};
+    if ((order.discount ?? 0) > 0) {
+      const stripeCoupon = await getStripe().coupons.create({
+        amount_off: toMinor(order.discount ?? 0),
+        currency,
+        duration: "once",
+        name: order.couponCode ? `Coupon ${order.couponCode}` : "Discount",
+      });
+      discountParams.discounts = [{ coupon: stripeCoupon.id }];
+    }
+
     const session = await getStripe().checkout.sessions.create({
+      ...discountParams,
       mode: "payment",
       line_items: lineItems,
       customer_email: user.email ?? undefined,

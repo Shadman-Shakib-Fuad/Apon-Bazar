@@ -68,6 +68,8 @@ export type OrderView = {
   paymentStatus: "unpaid" | "paid" | "refunded";
   paymentMethod: string;
   cancelled: boolean;
+  discount: number;
+  couponCode: string;
   transactionId: string;
   createdAt: string;
 };
@@ -166,4 +168,18 @@ export type SellerVariant = {
   price: number;
   costPrice: number;
   stock: number;
+};
+
+export type CouponView = {
+  id: string;
+  code: string;
+  type: "percent" | "flat";
+  value: number;
+  minOrder: number;
+  maxDiscount: number;
+  usageLimit: number;
+  perUserLimit: number;
+  usedCount: number;
+  expiresAt: string;
+  active: boolean;
 };

@@ -9,6 +9,7 @@ import LocationPicker from "@/components/map/LocationPicker";
 import { placeOrder } from "@/app/actions";
 import { createCheckoutSession } from "@/app/payment-actions";
 import { getDeliveryQuote } from "@/app/delivery-actions";
+import { previewCoupon } from "@/app/coupon-actions";
 import type { LatLng } from "@/lib/geoUtils";
 import { formatPrice } from "@/lib/utils";
 import { lineTotal } from "@/lib/pricing";
@@ -24,6 +25,10 @@ export default function CheckoutForm({ shopId }: { shopId: string }) {
   const [quote, setQuote] = useState<DeliveryQuote | null>(null);
   const [quoting, setQuoting] = useState(true);
   const [error, setError] = useState("");
+  const [couponInput, setCouponInput] = useState("");
+  const [coupon, setCoupon] = useState<{ code: string; discount: number; label: string } | null>(null);
+  const [couponMsg, setCouponMsg] = useState("");
+  const [couponPending, startCouponTransition] = useTransition();
   const [pending, startTransition] = useTransition();
 
   const shopItems = items.filter((i) => i.shopId === shopId);
@@ -64,11 +69,25 @@ export default function CheckoutForm({ shopId }: { shopId: string }) {
 
   const subtotal = shopItems.reduce((sum, i) => sum + lineTotal(i), 0);
   const deliveryCharge = deliveryType === "home" ? quotedCharge ?? first.deliveryCharge : 0;
-  const total = subtotal + deliveryCharge;
+  const discount = coupon ? Math.min(coupon.discount, subtotal) : 0;
+  const total = subtotal - discount + deliveryCharge;
 
   const homeBlocked =
     deliveryType === "home" && (Boolean(quoteError) || (needsLocation && !pos) || quoting);
   const blocked = closed || homeBlocked;
+
+  function applyCoupon() {
+    setCouponMsg("");
+    startCouponTransition(async () => {
+      const res = await previewCoupon(shopId, couponInput, subtotal);
+      if (res.ok) {
+        setCoupon({ code: res.code, discount: res.discount, label: res.label });
+        setCouponInput("");
+      } else {
+        setCouponMsg(res.error);
+      }
+    });
+  }
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -81,6 +100,7 @@ export default function CheckoutForm({ shopId }: { shopId: string }) {
         items: shopItems.map((i) => ({ productId: i.productId, variant: i.variant, qty: i.qty })),
         deliveryType,
         paymentMethod,
+        couponCode: coupon?.code,
         customerName: form.name,
         phone: form.phone,
         address: form.address,
@@ -195,8 +215,50 @@ export default function CheckoutForm({ shopId }: { shopId: string }) {
             </div>
           ))}
         </div>
+        <div className="mt-4">
+          {coupon ? (
+            <div className="flex items-center justify-between rounded-xl bg-green-50 p-3 text-sm text-green-700">
+              <span>
+                <b>{coupon.code}</b> applied ({coupon.label})
+              </span>
+              <button
+                type="button"
+                onClick={() => setCoupon(null)}
+                className="text-xs font-semibold underline"
+              >
+                Remove
+              </button>
+            </div>
+          ) : (
+            <div>
+              <div className="flex gap-2">
+                <input
+                  value={couponInput}
+                  onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                  placeholder="Coupon code"
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-primary"
+                />
+                <button
+                  type="button"
+                  onClick={applyCoupon}
+                  disabled={couponPending || !couponInput.trim()}
+                  className="shrink-0 rounded-xl bg-primary-light px-4 py-2 text-sm font-semibold text-primary-dark hover:bg-green-100 disabled:opacity-60"
+                >
+                  {couponPending ? "..." : "Apply"}
+                </button>
+              </div>
+              {couponMsg && <p className="mt-1 text-xs text-red-600">{couponMsg}</p>}
+            </div>
+          )}
+        </div>
         <div className="mt-4 space-y-1 border-t border-gray-100 pt-4 text-sm">
           <div className="flex justify-between text-gray-600"><span>Subtotal</span><span>{formatPrice(subtotal)}</span></div>
+          {discount > 0 && (
+            <div className="flex justify-between text-green-700">
+              <span>Coupon discount</span>
+              <span>-{formatPrice(discount)}</span>
+            </div>
+          )}
           <div className="flex justify-between text-gray-600">
             <span>Delivery</span>
             <span>

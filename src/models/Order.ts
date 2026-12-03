@@ -36,6 +36,8 @@ const OrderSchema = new Schema(
     deliveryDistanceKm: { type: Number },
     deliveryLat: { type: Number },
     deliveryLng: { type: Number },
+    couponCode: { type: String },
+    discount: { type: Number, default: 0 },
     cancelled: { type: Boolean, default: false },
     cancelledAt: { type: Date },
   },

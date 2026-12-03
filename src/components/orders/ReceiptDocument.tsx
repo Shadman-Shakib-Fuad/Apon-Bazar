@@ -139,8 +139,8 @@ export default function ReceiptDocument({ order }: { order: OrderView }) {
             <Text>{tk(order.subtotal)}</Text>
           </View>
           <View style={styles.totalRow}>
-            <Text>Discount</Text>
-            <Text>{tk(0)}</Text>
+            <Text>Discount{order.couponCode ? ` (${order.couponCode})` : ""}</Text>
+            <Text>{tk(order.discount)}</Text>
           </View>
           <View style={styles.totalRow}>
             <Text>Delivery charge</Text>

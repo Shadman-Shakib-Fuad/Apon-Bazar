@@ -5,6 +5,9 @@ import { getProduct, getProducts, getPriceHistory } from "@/lib/data";
 import { formatPrice, priceDiff } from "@/lib/utils";
 import PriceHistoryChart from "@/components/shop/PriceHistoryChart";
 import ProductBuyBox from "@/components/shop/ProductBuyBox";
+import PriceAlertBox from "@/components/shop/PriceAlertBox";
+import { getCurrentUser } from "@/lib/session";
+import { getUserAlert } from "@/lib/priceAlerts";
 import ProductImage from "@/components/shop/ProductImage";
 import ReviewList from "@/components/shop/ReviewList";
 import { getProductReviews } from "@/lib/engage";
@@ -28,6 +31,8 @@ export default async function ProductPage({
   ]);
   const related = sameCategory.filter((p) => p.id !== product.id).slice(0, 4);
   const reviewData = await getProductReviews(product.id);
+  const user = await getCurrentUser();
+  const alert = user ? await getUserAlert(user.id, product.id) : null;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
@@ -119,6 +124,13 @@ export default async function ProductPage({
         </div>
         <PriceHistoryChart data={points} />
       </section>
+
+      <PriceAlertBox
+        productId={product.id}
+        currentPrice={product.price}
+        loggedIn={!!user}
+        alert={alert}
+      />
 
       <ReviewList reviews={reviewData.reviews} title="Customer reviews" />
 

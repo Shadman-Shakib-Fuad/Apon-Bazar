@@ -23,6 +23,7 @@ export default async function SellerLayout({ children }: { children: React.React
           { href: "/seller/settings", label: "Shop Settings", icon: "shops" },
           { href: "/seller/analytics", label: "Analytics", icon: "dashboard" },
           { href: "/seller/offers", label: "Offers & Variants", icon: "products" },
+          { href: "/seller/coupons", label: "Coupons", icon: "orders" },
         ]}
       />
       <div className="lg:pl-64">

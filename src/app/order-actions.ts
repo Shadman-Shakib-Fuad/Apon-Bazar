@@ -10,6 +10,7 @@ import { orderCode } from "@/lib/queries";
 import Order from "@/models/Order";
 import Product from "@/models/Product";
 import { restoreVariantStock } from "@/lib/stock";
+import Coupon from "@/models/Coupon";
 import Shop, { ShopDoc } from "@/models/Shop";
 
 export async function cancelOrder(
@@ -67,6 +68,17 @@ export async function cancelOrder(
       qty: i.qty,
     }))
   );
+
+  // Coupon er use ferot
+  if (order.couponCode && order.userId) {
+    const coupon = await Coupon.findOne({ shopId: order.shopId, code: order.couponCode });
+    if (coupon) {
+      const idx = coupon.usedBy.findIndex((u) => u.toString() === order.userId?.toString());
+      if (idx >= 0) coupon.usedBy.splice(idx, 1);
+      coupon.usedCount = Math.max(0, coupon.usedCount - 1);
+      await coupon.save();
+    }
+  }
 
   order.cancelled = true;
   order.cancelledAt = new Date();

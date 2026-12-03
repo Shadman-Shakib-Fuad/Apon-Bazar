@@ -58,6 +58,8 @@ export function toOrderView(o: OrderDoc): OrderView {
     paymentStatus: o.paymentStatus as OrderView["paymentStatus"],
     paymentMethod: o.paymentMethod ?? "Cash on Delivery",
     cancelled: o.cancelled ?? false,
+    discount: o.discount ?? 0,
+    couponCode: o.couponCode ?? "",
     transactionId: o.transactionId ?? "",
     createdAt: o.createdAt.toISOString(),
   };
