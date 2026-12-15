@@ -3,11 +3,14 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ClipboardList, RefreshCw, Download, CreditCard } from "lucide-react";
+import { ClipboardList, RefreshCw, Download, CreditCard, RotateCcw } from "lucide-react";
 import OrderTimeline from "@/components/orders/OrderTimeline";
 import ReviewModal from "@/components/orders/ReviewModal";
 import { createCheckoutSession } from "@/app/payment-actions";
 import { cancelOrder } from "@/app/order-actions";
+import { reorderItems } from "@/app/reorder-actions";
+import { useCart } from "@/components/cart/CartProvider";
+import { useToast } from "@/components/ui/ToastProvider";
 import { ORDER_STEPS } from "@/lib/orders";
 import { formatPrice } from "@/lib/utils";
 import type { OrderView } from "@/types";
@@ -37,6 +40,8 @@ export default function OrdersList({
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
   const trackedOrder = orders.find((o) => o.id === tracking);
+  const { addItem } = useCart();
+  const toast = useToast();
 
   function payNow(id: string) {
     setMsg(null);
@@ -44,6 +49,33 @@ export default function OrdersList({
       const res = await createCheckoutSession(id);
       if (res.ok) window.location.href = res.url;
       else setMsg({ ok: false, text: res.error });
+    });
+  }
+
+  function reorder(o: OrderView) {
+    setMsg(null);
+    startTransition(async () => {
+      const res = await reorderItems(o.id);
+      if (!res.ok) {
+        setMsg({ ok: false, text: res.error });
+        return;
+      }
+      res.items.forEach((item) => {
+        const { qty, ...rest } = item;
+        addItem(rest, qty);
+      });
+      toast({
+        title: "Added to cart",
+        message: `${res.items.length} item${res.items.length === 1 ? "" : "s"} from ${o.shopName}`,
+        href: "/cart",
+        hrefLabel: "View cart",
+      });
+      if (res.skipped > 0) {
+        setMsg({
+          ok: false,
+          text: `${res.skipped} item${res.skipped === 1 ? " is" : "s are"} no longer available and were skipped.`,
+        });
+      }
     });
   }
 
@@ -182,6 +214,13 @@ export default function OrdersList({
                         <CreditCard size={15} /> Pay now
                       </button>
                     )}
+                    <button
+                      disabled={pending}
+                      onClick={() => reorder(o)}
+                      className="flex items-center gap-1.5 rounded-full border border-accent px-4 py-2 text-sm font-semibold text-accent hover:bg-accent-light disabled:opacity-60"
+                    >
+                      <RotateCcw size={15} /> Order again
+                    </button>
                     {canCancel && (
                       <button
                         disabled={pending}

@@ -8,6 +8,8 @@ import { getShopReviews } from "@/lib/engage";
 import { formatPrice } from "@/lib/utils";
 import { getCurrentUser } from "@/lib/session";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
+import { getBundles } from "@/lib/bundleData";
+import BundleCard from "@/components/shop/BundleCard";
 
 export const dynamic = "force-dynamic";
 
@@ -21,9 +23,10 @@ export default async function ShopPage({
   const shop = await getShop(id);
   if (!shop) notFound();
 
-  const [shopProducts, reviews] = await Promise.all([
+  const [shopProducts, reviews, bundles] = await Promise.all([
     getProducts({ shopId: shop.id }),
     getShopReviews(shop.id),
+    getBundles({ shopId: shop.id }),
   ]);
 
   return (
@@ -72,6 +75,17 @@ export default async function ShopPage({
         <div className="mt-4 flex items-center gap-2 rounded-2xl bg-red-50 p-4 text-sm text-red-700">
           <AlertTriangle size={18} /> This shop is currently restricted and cannot accept new orders.
         </div>
+      )}
+
+      {bundles.length > 0 && (
+        <section className="mt-8">
+          <h2 className="mb-4 text-xl font-bold text-gray-900">Bundles</h2>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {bundles.map((b) => (
+              <BundleCard key={b.id} bundle={b} />
+            ))}
+          </div>
+        </section>
       )}
 
       <h2 className="mb-4 mt-8 text-xl font-bold text-gray-900">

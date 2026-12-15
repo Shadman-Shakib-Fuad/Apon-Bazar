@@ -6,6 +6,8 @@ import { formatPrice, priceDiff } from "@/lib/utils";
 import PriceHistoryChart from "@/components/shop/PriceHistoryChart";
 import ProductBuyBox from "@/components/shop/ProductBuyBox";
 import PriceAlertBox from "@/components/shop/PriceAlertBox";
+import PriceCompare from "@/components/shop/PriceCompare";
+import { getComparePrices } from "@/lib/compare";
 import { getCurrentUser } from "@/lib/session";
 import { getUserAlert } from "@/lib/priceAlerts";
 import ProductImage from "@/components/shop/ProductImage";
@@ -33,6 +35,7 @@ export default async function ProductPage({
   const reviewData = await getProductReviews(product.id);
   const user = await getCurrentUser();
   const alert = user ? await getUserAlert(user.id, product.id) : null;
+  const compare = await getComparePrices(product.id);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
@@ -124,6 +127,8 @@ export default async function ProductPage({
         </div>
         <PriceHistoryChart data={points} />
       </section>
+
+      <PriceCompare rows={compare} currentProductId={product.id} />
 
       <PriceAlertBox
         productId={product.id}

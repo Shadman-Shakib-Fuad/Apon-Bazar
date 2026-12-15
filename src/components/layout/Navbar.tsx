@@ -17,6 +17,7 @@ const links = [
   { href: "/", label: "Home" },
   { href: "/shops", label: "Shops" },
   { href: "/nearby", label: "Nearby" },
+  { href: "/compare", label: "Compare" },
   { href: "/orders", label: "My Orders" },
 ];
 

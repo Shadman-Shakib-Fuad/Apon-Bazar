@@ -3,6 +3,8 @@ import { Star, MapPin } from "lucide-react";
 import HeroSlider from "@/components/shop/HeroSlider";
 import ProductCard from "@/components/shop/ProductCard";
 import FilterBar from "@/components/shop/FilterBar";
+import BundleCard from "@/components/shop/BundleCard";
+import { getBundles } from "@/lib/bundleData";
 import LiveSearchBox from "@/components/shop/LiveSearchBox";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { searchProducts, getShops } from "@/lib/data";
@@ -57,7 +59,7 @@ export default async function Home({
     ? sp.sort
     : undefined) as Sort | undefined;
 
-  const [all, shops] = await Promise.all([
+  const [all, shops, bundles] = await Promise.all([
     searchProducts({
       category,
       q,
@@ -67,6 +69,7 @@ export default async function Home({
       sort,
     }),
     getShops(),
+    getBundles({ limit: 4 }),
   ]);
 
   // Pagination
@@ -209,6 +212,18 @@ export default async function Home({
             </nav>
           )}
         </section>
+
+        {/* Bundles */}
+        {bundles.length > 0 && (
+          <section className="mt-14">
+            <h2 className="mb-4 text-xl font-bold text-gray-900">Ready-made bundles</h2>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {bundles.map((b) => (
+                <BundleCard key={b.id} bundle={b} showShop />
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Popular shops */}
         <section className="mt-14">
