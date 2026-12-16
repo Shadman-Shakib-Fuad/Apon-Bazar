@@ -7,11 +7,7 @@ import { ToastProvider } from "@/components/ui/ToastProvider";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  icons: {
-    icon: "/fabicon.png",
-    shortcut: "/fabicon.png",
-    apple: "/fabicon.png",
-  },
+
   title: "Apon Bazar - Your Local Market Online",
   description: "Online local market platform",
 };
